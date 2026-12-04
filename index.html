@@ -1,1 +1,154 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#170d35">
+<title>Veronickas Tissetider 💜</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;
+ background:linear-gradient(145deg,#170d35,#43216e,#251347);
+ color:white;font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+ text-align:center;padding:25px 16px
+}
+.app{max-width:440px;margin:auto}
+h1{font-size:29px;margin:20px 0 5px}
+.subtitle{color:#d9c4ff}
+.card{
+ background:rgba(255,255,255,.09);
+ border:1px solid rgba(255,255,255,.15);
+ border-radius:28px;padding:25px 18px;
+ margin:25px 0;box-shadow:0 15px 35px #10082255
+}
+.label{font-size:14px;color:#e1cfff;letter-spacing:1px}
+.time{font-size:53px;font-weight:800;margin:15px 0}
+.countdown{font-size:22px;color:#8ef5f0}
+button{
+ display:block;width:100%;border:0;border-radius:20px;
+ padding:20px;margin:13px 0;color:white;
+ font-size:19px;font-weight:700;cursor:pointer
+}
+.primary{
+ background:linear-gradient(100deg,#ff4fb8,#b44aff);
+ box-shadow:0 8px 25px #ff4fb855
+}
+.secondary{background:#55418e}
+.night{background:#272044}
+button:disabled{opacity:.4}
+.log{text-align:left;margin-top:30px}
+.entry{
+ background:#ffffff12;padding:14px;
+ border-radius:12px;margin:8px 0;
+ display:flex;justify-content:space-between
+}
+.small{font-size:13px;color:#d4c5eb}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>💜 Hej Veronicka!</h1>
+<p class="subtitle">Din helt egen toiletven ✨</p>
+
+<div class="card">
+<div class="label" id="status">KLAR TIL EN NY DAG</div>
+<div class="time" id="next">--:--</div>
+<div class="countdown" id="countdown">🌈 Lad os komme i gang!</div>
+</div>
+
+<button class="primary" onclick="pee()">🚽 Jeg har tisset! ✨</button>
+<button class="secondary" id="snooze" onclick="snooze()" disabled>
+🕒 Lige om lidt (15 min)
+</button>
+<button class="night" onclick="goodnight()">🌙 Godnat</button>
+
+<div class="log">
+<h2>⭐ Mine toiletbesøg</h2>
+<div id="history"></div>
+</div>
+<p class="small">Du er sej, Veronicka! 💜</p>
+</div>
+
+<script>
+const KEY="veronicka-v1";
+let state;
+try {
+ state=JSON.parse(localStorage.getItem(KEY))||{};
+} catch(e){state={};}
+state={
+ active:false,next:null,due:null,
+ snoozed:false,log:[],...state
+};
+const $=id=>document.getElementById(id);
+const clock=t=>new Date(t).toLocaleTimeString("da-DK",{
+ hour:"2-digit",minute:"2-digit"
+});
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(state));
+ render();
+}
+function pee(){
+ const now=Date.now();
+ state.active=true;
+ state.due=now+3*60*60*1000;
+ state.next=state.due;
+ state.snoozed=false;
+ state.log.push({time:now,type:"🚽 Tisset"});
+ save();
+}
+function snooze(){
+ if(!state.active||state.snoozed||Date.now()<state.due)return;
+ state.next=Date.now()+15*60*1000;
+ state.snoozed=true;
+ save();
+}
+function goodnight(){
+ if(!state.active)return;
+ if(!confirm("Er du klar til at sige godnat? 🌙"))return;
+ state.log.push({time:Date.now(),type:"🌙 Godnat"});
+ state.active=false;
+ state.next=null;
+ state.due=null;
+ state.snoozed=false;
+ save();
+}
+function render(){
+ const now=Date.now();
+ $("status").textContent=state.active?
+ "NÆSTE TOILETPAUSE":"KLAR TIL EN NY DAG";
+ $("next").textContent=state.active?clock(state.next):"--:--";
+ if(state.active){
+  const seconds=Math.max(0,Math.ceil((state.next-now)/1000));
+  const h=Math.floor(seconds/3600);
+  const m=Math.floor(seconds%3600/60);
+  const s=seconds%60;
+  $("countdown").textContent=seconds?
+  `⏰ ${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:
+  "💜 Tid til toiletpause!";
+ }else{
+  $("countdown").textContent="🌈 Klar, når du er!";
+ }
+ $("snooze").disabled=!state.active||state.snoozed||
+ now<state.due;
+ $("history").replaceChildren();
+ state.log.slice().reverse().slice(0,30).forEach(item=>{
+  const row=document.createElement("div");
+  row.className="entry";
+  const label=document.createElement("span");
+  label.textContent=item.type;
+  const time=document.createElement("span");
+  time.textContent=new Date(item.time).toLocaleString("da-DK",{
+   day:"2-digit",month:"2-digit",
+   hour:"2-digit",minute:"2-digit"
+  });
+  row.append(label,time);
+  $("history").appendChild(row);
+ });
+}
+render();
+setInterval(render,1000);
+</script>
+</body>
+</html>
 
